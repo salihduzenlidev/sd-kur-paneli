@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="tr" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SD Kur Paneli - Canlı Döviz Çevirici</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>tailwind.config={darkMode:'class',theme:{extend:{fontFamily:{sans:['Inter','sans-serif']}}}}</script>
+  <style>
+    input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+    input[type=number]{-moz-appearance:textfield}
+    body,.theme-transition{transition:background-color .25s ease,color .25s ease,border-color .25s ease}
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-zinc-950 dark:text-zinc-100 min-h-screen flex flex-col font-sans antialiased">
+  <header class="w-full border-b border-slate-200 dark:border-zinc-800/80 bg-white/80 dark:bg-zinc-900/80 backdrop-blur-md sticky top-0 z-30">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shadow-lg shadow-emerald-500/20 text-white font-extrabold text-sm">SD</div>
+        <div><h1 class="text-base sm:text-lg font-bold tracking-tight leading-none">SD Kur Paneli</h1><p class="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">Canlı Döviz Çevirici</p></div>
+      </div>
+      <div class="flex items-center gap-2">
+        <div id="statusBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold border bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-500/10 dark:text-amber-400 dark:border-amber-500/20"><span id="statusDot" class="w-2 h-2 rounded-full bg-amber-500"></span><span id="statusText">Güncelleniyor...</span></div>
+        <select id="refreshInterval" aria-label="Otomatik yenileme aralığı" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-zinc-800 text-slate-700 dark:text-zinc-300 border-0">
+          <option value="30">30 sn</option><option value="60" selected>60 sn</option><option value="300">5 dk</option><option value="0">Manuel</option>
+        </select>
+        <button id="refreshBtn" title="Kurları şimdi yenile" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-500 hover:bg-emerald-600 text-white">Yenile</button>
+        <button id="themeToggle" aria-label="Temayı değiştir" class="p-2 rounded-xl bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300">◐</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-5 sm:py-7 space-y-6">
+    <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 rounded-xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-xs text-slate-600 dark:text-zinc-400">
+      <div class="flex flex-wrap gap-x-4"><span><strong>Son Güncelleme:</strong> <span id="lastUpdated">--:--:--</span></span><span><strong>Kaynak:</strong> <span id="source">Bağlanıyor...</span></span></div>
+      <span id="countdown" class="font-mono font-semibold">Sonraki: 60s</span>
+    </div>
+
+    <section class="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-2xl shadow-xl overflow-hidden">
+      <div class="p-5 sm:p-7 space-y-6">
+        <div class="space-y-3">
+          <div class="flex items-center justify-between gap-2"><label for="amount" class="text-sm font-semibold text-slate-600 dark:text-zinc-400">Çevrilecek Tutar</label><span id="unitRate" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-200/60 dark:border-emerald-500/20">1 USD = -- TRY</span></div>
+          <div class="relative"><span id="fromSymbol" class="absolute left-4 top-1/2 -translate-y-1/2 text-2xl sm:text-3xl font-bold text-slate-400">$</span><input id="amount" type="number" value="100" min="0" step="any" class="w-full pl-12 sm:pl-14 pr-4 py-4 text-3xl sm:text-4xl font-bold bg-slate-50 dark:bg-zinc-950/70 border border-slate-200 dark:border-zinc-800 rounded-2xl focus:outline-none focus:ring-2 focus:ring-emerald-500/60"></div>
+          <div class="flex flex-wrap gap-2">
+            <button class="preset px-3 py-1.5 text-xs font-semibold rounded-xl bg-slate-100 dark:bg-zinc-800" data-add="100">+100</button>
+            <button class="preset px-3 py-1.5 text-xs font-semibold rounded-xl bg-slate-100 dark:bg-zinc-800" data-add="500">+500</button>
+            <button class="preset px-3 py-1.5 text-xs font-semibold rounded-xl bg-slate-100 dark:bg-zinc-800" data-add="1000">+1.000</button>
+            <button class="preset px-3 py-1.5 text-xs font-semibold rounded-xl bg-slate-100 dark:bg-zinc-800" data-add="10000">+10.000</button>
+            <button id="clearBtn" class="ml-auto px-3 py-1.5 text-xs font-semibold rounded-xl bg-rose-50 dark:bg-rose-500/10 text-rose-600">Temizle</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-[1fr_auto_1fr] gap-3 items-center">
+          <div class="space-y-1.5"><label for="from" class="text-xs font-semibold uppercase text-slate-500">Kaynak</label><select id="from" class="w-full p-3.5 text-base font-semibold bg-slate-50 dark:bg-zinc-950/70 border border-slate-200 dark:border-zinc-800 rounded-xl"></select></div>
+          <button id="swapBtn" title="Para birimlerini ters çevir" class="w-12 h-12 mx-auto rounded-full bg-emerald-500 text-white shadow-lg text-lg font-bold sm:mt-5">⇄</button>
+          <div class="space-y-1.5"><label for="to" class="text-xs font-semibold uppercase text-slate-500">Hedef</label><select id="to" class="w-full p-3.5 text-base font-semibold bg-slate-50 dark:bg-zinc-950/70 border border-slate-200 dark:border-zinc-800 rounded-xl"></select></div>
+        </div>
+
+        <div class="p-5 sm:p-6 rounded-2xl bg-gradient-to-br from-slate-900 to-zinc-900 border border-slate-800 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div><p id="resultSub" class="text-sm text-zinc-400 mb-1">100,00 USD karşılığı</p><div class="flex items-baseline gap-2.5"><span id="result" class="text-3xl sm:text-4xl font-extrabold text-emerald-400">--</span><span id="resultCode" class="text-lg font-bold text-zinc-300">TRY</span></div></div>
+          <button id="copyBtn" class="px-5 py-3 rounded-xl bg-white/10 hover:bg-white/20 border border-white/10 font-semibold text-sm">Kopyala</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="space-y-3">
+      <div class="flex items-center justify-between gap-2"><div><h2 class="text-base font-bold">Referans Kurlar (TRY Karşılığı)</h2><p class="text-xs text-slate-500 dark:text-zinc-400">Banka makası vb. için her birime özel kur tanımlayabilirsiniz.</p></div><button id="resetOverrides" class="px-3 py-1.5 text-xs font-semibold rounded-xl bg-slate-200 dark:bg-zinc-800">Tümünü Canlı Yap</button></div>
+      <div id="cards" class="grid grid-cols-1 sm:grid-cols-3 gap-4"></div>
+    </section>
+
+    <section class="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-2xl p-5 sm:p-6">
+      <div class="mb-4"><h2 class="text-base font-bold">Hızlı Çeviri Tablosu</h2><p id="quickSubtitle" class="text-xs text-slate-500 dark:text-zinc-400">Satıra tıklayarak tutarı dönüştürücüye aktarabilirsiniz.</p></div>
+      <div class="overflow-hidden rounded-xl border border-slate-200 dark:border-zinc-800"><table class="w-full text-sm"><thead class="bg-slate-50 dark:bg-zinc-950/70 text-xs uppercase text-slate-500"><tr><th id="tableFrom" class="px-4 py-3 text-left">USD</th><th id="tableTo" class="px-4 py-3 text-right">TRY</th></tr></thead><tbody id="quickBody" class="divide-y divide-slate-100 dark:divide-zinc-800"></tbody></table></div>
+    </section>
+  </main>
+
+  <footer class="border-t border-slate-200 dark:border-zinc-800/80 py-5 mt-8"><div class="max-w-5xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 dark:text-zinc-500"><p>SD Kur Paneli • Canlı veriler api.frankfurter.app üzerinden sağlanmaktadır.</p><p class="font-mono opacity-75">0x5344</p></div></footer>
+
+  <div id="toast" class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 transition-all px-4 py-2.5 rounded-xl bg-zinc-900 text-white text-xs font-semibold shadow-xl">Panoya kopyalandı</div>
+
+  <script>
+    const CURRENCIES={TRY:{name:'Türk Lirası',symbol:'₺',flag:'🇹🇷'},USD:{name:'ABD Doları',symbol:'$',flag:'🇺🇸'},EUR:{name:'Euro',symbol:'€',flag:'🇪🇺'},GBP:{name:'İngiliz Sterlini',symbol:'£',flag:'🇬🇧'}};
+    const FOREIGN=['USD','EUR','GBP'], QUICK=[1,5,10,50,100,250,500,1000,5000,10000], KEY='sd_kur_panel_v3';
+    let state={live:{TRY:1,USD:35,EUR:38,GBP:44.5},overrides:{},from:'USD',to:'TRY',theme:'dark',interval:60,countdown:60,fetching:false};
+    let timer;
+
+    function load(){
+      try{const p=JSON.parse(localStorage.getItem(KEY)||'{}');if(CURRENCIES[p.from])state.from=p.from;if(CURRENCIES[p.to])state.to=p.to;if(p.theme)state.theme=p.theme;if(p.overrides)state.overrides=p.overrides;if(p.live)state.live={TRY:1,...p.live,TRY:1};if(typeof p.interval==='number')state.interval=p.interval}catch(e){}
+      document.getElementById('refreshInterval').value=state.interval;state.countdown=state.interval;applyTheme();
+    }
+    function save(){localStorage.setItem(KEY,JSON.stringify({from:state.from,to:state.to,theme:state.theme,overrides:state.overrides,live:state.live,interval:state.interval}))}
+    function applyTheme(){document.documentElement.classList.toggle('dark',state.theme==='dark')}
+    function fmt(n,d=2){return Number.isFinite(n)?n.toLocaleString('tr-TR',{minimumFractionDigits:d,maximumFractionDigits:d}):'0,00'}
+    function effective(code){const o=state.overrides[code];return code==='TRY'?1:(o?.enabled&&o.value>0?o.value:state.live[code]||1)}
+    function cross(a,b){return effective(a)/effective(b)}
+
+    function populate(){
+      const html=Object.entries(CURRENCIES).map(([code,c])=>`<option value="${code}">${c.flag} ${code} - ${c.name}</option>`).join('');
+      const from=document.getElementById('from'),to=document.getElementById('to');from.innerHTML=html;to.innerHTML=html;from.value=state.from;to.value=state.to;
+    }
+
+    function status(mode,source){
+      const badge=document.getElementById('statusBadge'),dot=document.getElementById('statusDot'),text=document.getElementById('statusText');
+      badge.className='inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold border';
+      dot.className='w-2 h-2 rounded-full';
+      if(mode==='live'){badge.classList.add('bg-emerald-50','text-emerald-700','border-emerald-200','dark:bg-emerald-500/10','dark:text-emerald-400','dark:border-emerald-500/20');dot.classList.add('bg-emerald-500');text.textContent='Canlı';document.getElementById('source').textContent=source||'api.frankfurter.app'}
+      else if(mode==='offline'){badge.classList.add('bg-rose-50','text-rose-700','border-rose-200','dark:bg-rose-500/10','dark:text-rose-400','dark:border-rose-500/20');dot.classList.add('bg-rose-500');text.textContent='Çevrimdışı - Yedek Veri';document.getElementById('source').textContent=source||'Yerel / Yedek Veri'}
+      else{badge.classList.add('bg-amber-50','text-amber-700','border-amber-200','dark:bg-amber-500/10','dark:text-amber-400','dark:border-amber-500/20');dot.classList.add('bg-amber-500');text.textContent='Güncelleniyor...'}
+    }
+
+    async function fetchRates(){
+      if(state.fetching)return;state.fetching=true;status('loading');
+      const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),8000);
+      try{
+        const r=await fetch('https://api.frankfurter.app/latest?from=TRY&to=USD,EUR,GBP',{signal:controller.signal,cache:'no-store'});clearTimeout(timeout);if(!r.ok)throw Error('HTTP '+r.status);
+        const d=await r.json();FOREIGN.forEach(code=>{if(d.rates?.[code]>0)state.live[code]=1/d.rates[code]});
+        state.live.TRY=1;status('live','api.frankfurter.app');save();
+      }catch(e){clearTimeout(timeout);console.warn(e);status('offline','Yerel / Yedek Veri')}
+      document.getElementById('lastUpdated').textContent=new Date().toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+      state.fetching=false;state.countdown=state.interval;renderCards();calculate();updateCountdown();
+    }
+
+    function updateCountdown(){document.getElementById('countdown').textContent=state.interval===0?'Otomatik: Kapalı':`Sonraki: ${state.countdown}s`}
+    function startTimer(){clearInterval(timer);timer=setInterval(()=>{if(state.interval===0||state.fetching)return;state.countdown--;if(state.countdown<=0)fetchRates();else updateCountdown()},1000)}
+
+    function renderCards(){
+      document.getElementById('cards').innerHTML=FOREIGN.map(code=>{
+        const c=CURRENCIES[code],o=state.overrides[code]||{enabled:false,value:state.live[code]},manual=o.enabled;
+        return `<div class="bg-white dark:bg-zinc-900 border ${manual?'border-amber-400 dark:border-amber-500/60':'border-slate-200 dark:border-zinc-800'} rounded-2xl p-4 sm:p-5 shadow-sm flex flex-col gap-3">
+          <div class="flex items-center justify-between"><div class="flex items-center gap-2"><span class="text-xl">${c.flag}</span><div><div class="text-sm font-bold">${code} / TRY</div><div class="text-[11px] text-slate-500">${c.name}</div></div></div><button data-toggle="${code}" class="px-2.5 py-1 rounded-lg text-[10px] font-bold ${manual?'bg-amber-500/20 text-amber-600':'bg-emerald-500/15 text-emerald-600'}">${manual?'Özel Kur':'Canlı'}</button></div>
+          <div class="text-2xl font-extrabold">${fmt(effective(code),4)} <span class="text-base text-slate-400">₺</span></div>
+          <div class="pt-2 border-t border-slate-100 dark:border-zinc-800 flex items-center gap-2"><label class="text-[11px] text-slate-500 shrink-0">Özel Kur:</label><div class="relative flex-1"><input type="number" step="0.0001" min="0.0001" data-code="${code}" value="${manual?Number(o.value).toFixed(4):''}" placeholder="${Number(state.live[code]).toFixed(4)}" class="override w-full pl-2 pr-6 py-1.5 text-right text-xs font-semibold bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-700 rounded-lg"><span class="absolute right-2 top-1/2 -translate-y-1/2 text-[11px] text-slate-400">₺</span></div></div>
+        </div>`;
+      }).join('');
+      document.querySelectorAll('[data-toggle]').forEach(btn=>btn.onclick=()=>{const code=btn.dataset.toggle,o=state.overrides[code]||{enabled:false,value:state.live[code]};state.overrides[code]={enabled:!o.enabled,value:o.value||state.live[code]};save();renderCards();calculate()});
+      document.querySelectorAll('.override').forEach(input=>input.oninput=()=>{const code=input.dataset.code,v=parseFloat(input.value);if(v>0)state.overrides[code]={enabled:true,value:v};else delete state.overrides[code];save();calculate()});
+    }
+
+    function calculate(){
+      const amount=document.getElementById('amount'),value=Math.max(0,parseFloat(amount.value)||0),rate=cross(state.from,state.to),result=value*rate,c=CURRENCIES[state.from];
+      document.getElementById('fromSymbol').textContent=c.symbol;
+      document.getElementById('unitRate').textContent=`1 ${state.from} = ${fmt(rate,rate<0.1?4:2)} ${state.to}`;
+      document.getElementById('resultSub').textContent=`${fmt(value,2)} ${state.from} karşılığı`;
+      document.getElementById('result').textContent=fmt(result,result>0&&result<1?4:2);document.getElementById('resultCode').textContent=state.to;
+      document.getElementById('quickSubtitle').textContent=`Seçili çift (${state.from} → ${state.to}) için satıra tıklayarak tutarı dönüştürücüye aktarabilirsiniz.`;
+      document.getElementById('tableFrom').textContent=`${CURRENCIES[state.from].flag} ${state.from}`;document.getElementById('tableTo').textContent=`${CURRENCIES[state.to].flag} ${state.to}`;
+      document.getElementById('quickBody').innerHTML=QUICK.map(amt=>{const converted=amt*rate;return `<tr class="cursor-pointer hover:bg-slate-50 dark:hover:bg-zinc-800/40" data-amt="${amt}"><td class="px-4 py-2.5">${amt.toLocaleString('tr-TR')} ${state.from}</td><td class="px-4 py-2.5 text-right font-semibold text-emerald-600">${fmt(converted,converted<1?4:2)} ${state.to}</td></tr>`}).join('');
+      document.querySelectorAll('[data-amt]').forEach(row=>row.onclick=()=>{document.getElementById('amount').value=row.dataset.amt;calculate()});
+    }
+
+    function toast(text){const t=document.getElementById('toast');t.textContent=text;t.classList.replace('opacity-0','opacity-100');setTimeout(()=>t.classList.replace('opacity-100','opacity-0'),1800)}
+
+    document.getElementById('amount').oninput=calculate;
+    document.getElementById('from').onchange=e=>{state.from=e.target.value;save();calculate()};
+    document.getElementById('to').onchange=e=>{state.to=e.target.value;save();calculate()};
+    document.getElementById('swapBtn').onclick=()=>{[state.from,state.to]=[state.to,state.from];document.getElementById('from').value=state.from;document.getElementById('to').value=state.to;save();calculate()};
+    document.querySelectorAll('.preset').forEach(btn=>btn.onclick=()=>{const amount=document.getElementById('amount');amount.value=(parseFloat(amount.value)||0)+parseFloat(btn.dataset.add);calculate()});
+    document.getElementById('clearBtn').onclick=()=>{const amount=document.getElementById('amount');amount.value='';amount.focus();calculate()};
+    document.getElementById('copyBtn').onclick=async()=>{const text=`${document.getElementById('result').textContent} ${state.to}`;try{await navigator.clipboard.writeText(text);toast(`Panoya kopyalandı: ${text}`)}catch(e){toast(text)}};
+    document.getElementById('resetOverrides').onclick=()=>{state.overrides={};save();renderCards();calculate();toast('Tüm kurlar canlı veriye döndürüldü.')};
+    document.getElementById('refreshBtn').onclick=fetchRates;
+    document.getElementById('refreshInterval').onchange=e=>{state.interval=parseInt(e.target.value)||0;state.countdown=state.interval;save();updateCountdown()};
+    document.getElementById('themeToggle').onclick=()=>{state.theme=state.theme==='dark'?'light':'dark';applyTheme();save()};
+
+    load();populate();renderCards();calculate();updateCountdown();fetchRates();startTimer();
+  </script>
+</body>
+</html>
