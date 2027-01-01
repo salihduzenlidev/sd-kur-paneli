@@ -10,25 +10,51 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <script>tailwind.config={darkMode:'class',theme:{extend:{fontFamily:{sans:['Inter','sans-serif']}}}}</script>
   <style>
+    *,*::before,*::after{box-sizing:border-box}
+    body{margin:0}
     input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
     input[type=number]{-moz-appearance:textfield}
     body,.theme-transition{transition:background-color .25s ease,color .25s ease,border-color .25s ease}
+    @media (max-width: 640px) {
+      .header-inner{flex-wrap:wrap;padding:10px 12px}
+      .header-tools{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px}
+      #statusBadge{min-width:0;justify-content:center}
+      #statusText{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      #refreshInterval{min-height:44px}
+      #refreshBtn{min-height:44px;padding-inline:14px}
+      #themeToggle{min-width:44px;min-height:44px}
+      main{padding:16px 12px!important;gap:16px!important}
+      main>section:first-of-type>div{padding:16px}
+      #unitRate{font-size:11px;white-space:nowrap}
+      #amount{width:100%;max-width:100%;min-width:0;font-size:28px;min-height:64px}
+      .preset,#clearBtn{min-height:44px;padding-inline:12px}
+      #from,#to{min-height:50px;font-size:16px}
+      #swapBtn{min-width:48px;min-height:48px}
+      #result{font-size:clamp(1.75rem,8vw,2.25rem);overflow-wrap:anywhere}
+      #copyBtn{width:100%;min-height:48px}
+      #resetOverrides{min-height:44px;max-width:46%;white-space:normal}
+      #cards>div{padding:16px}
+      #cards input{min-height:42px;font-size:16px}
+      #quickBody tr{height:46px}
+      #quickBody td{padding-block:12px}
+      footer{padding-inline:12px;text-align:center}
+    }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-900 dark:bg-zinc-950 dark:text-zinc-100 min-h-screen flex flex-col font-sans antialiased">
   <header class="w-full border-b border-slate-200 dark:border-zinc-800/80 bg-white/80 dark:bg-zinc-900/80 backdrop-blur-md sticky top-0 z-30">
-    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
+    <div class="header-inner max-w-5xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 flex-1">
         <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shadow-lg shadow-emerald-500/20 text-white font-extrabold text-sm">SD</div>
         <div><h1 class="text-base sm:text-lg font-bold tracking-tight leading-none">SD Kur Paneli</h1><p class="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">Canlı Döviz Çevirici</p></div>
       </div>
-      <div class="flex items-center gap-2">
+      <button id="themeToggle" aria-label="Temayı değiştir" class="p-2 rounded-xl bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300">◐</button>
+      <div class="header-tools flex items-center gap-2">
         <div id="statusBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold border bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-500/10 dark:text-amber-400 dark:border-amber-500/20"><span id="statusDot" class="w-2 h-2 rounded-full bg-amber-500"></span><span id="statusText">Güncelleniyor...</span></div>
         <select id="refreshInterval" aria-label="Otomatik yenileme aralığı" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-zinc-800 text-slate-700 dark:text-zinc-300 border-0">
           <option value="30">30 sn</option><option value="60" selected>60 sn</option><option value="300">5 dk</option><option value="0">Manuel</option>
         </select>
         <button id="refreshBtn" title="Kurları şimdi yenile" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-500 hover:bg-emerald-600 text-white">Yenile</button>
-        <button id="themeToggle" aria-label="Temayı değiştir" class="p-2 rounded-xl bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300">◐</button>
       </div>
     </div>
   </header>
