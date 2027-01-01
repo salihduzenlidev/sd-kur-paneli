@@ -145,6 +145,15 @@
               if(!(tryPerUsd>0&&eurPerUsd>0&&gbpPerUsd>0))return null;
               return {USD:tryPerUsd,EUR:tryPerUsd/eurPerUsd,GBP:tryPerUsd/gbpPerUsd};
             }
+          },
+          {
+            url:'https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.json',
+            source:'currency-api',
+            parse:d=>{
+              const tryPerUsd=d.usd?.try,eurPerUsd=d.usd?.eur,gbpPerUsd=d.usd?.gbp;
+              if(!(tryPerUsd>0&&eurPerUsd>0&&gbpPerUsd>0))return null;
+              return {USD:tryPerUsd,EUR:tryPerUsd/eurPerUsd,GBP:tryPerUsd/gbpPerUsd};
+            }
           }
         ];
 
