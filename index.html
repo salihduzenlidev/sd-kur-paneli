@@ -115,9 +115,60 @@
       if(state.fetching)return;state.fetching=true;status('loading');
       const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),8000);
       try{
-        const r=await fetch('https://api.frankfurter.app/latest?from=TRY&to=USD,EUR,GBP',{signal:controller.signal,cache:'no-store'});clearTimeout(timeout);if(!r.ok)throw Error('HTTP '+r.status);
-        const d=await r.json();FOREIGN.forEach(code=>{if(d.rates?.[code]>0)state.live[code]=1/d.rates[code]});
-        state.live.TRY=1;status('live','api.frankfurter.app');save();
+        let updated=false;
+        let source='';
+
+        const candidates=[
+          {
+            url:'https://api.frankfurter.app/latest?from=TRY&to=USD,EUR,GBP',
+            source:'api.frankfurter.app',
+            parse:d=>FOREIGN.reduce((result,code)=>{
+              if(d.rates?.[code]>0)result[code]=1/d.rates[code];
+              return result;
+            },{})
+          },
+          {
+            url:'https://api.frankfurter.app/latest?base=USD&symbols=TRY,EUR,GBP',
+            source:'api.frankfurter.app',
+            parse:d=>{
+              const tryPerUsd=d.rates?.TRY,eurPerUsd=d.rates?.EUR,gbpPerUsd=d.rates?.GBP;
+              if(!(tryPerUsd>0&&eurPerUsd>0&&gbpPerUsd>0))return null;
+              return {USD:tryPerUsd,EUR:tryPerUsd/eurPerUsd,GBP:tryPerUsd/gbpPerUsd};
+            }
+          },
+          {
+            url:'https://open.er-api.com/v6/latest/USD',
+            source:'open.er-api.com',
+            parse:d=>{
+              if(d.result!=='success'||!d.rates)return null;
+              const tryPerUsd=d.rates.TRY,eurPerUsd=d.rates.EUR,gbpPerUsd=d.rates.GBP;
+              if(!(tryPerUsd>0&&eurPerUsd>0&&gbpPerUsd>0))return null;
+              return {USD:tryPerUsd,EUR:tryPerUsd/eurPerUsd,GBP:tryPerUsd/gbpPerUsd};
+            }
+          }
+        ];
+
+        for(const candidate of candidates){
+          try{
+            const r=await fetch(candidate.url,{signal:controller.signal,cache:'no-store'});
+            if(!r.ok)throw Error('HTTP '+r.status);
+            const d=await r.json();
+            const parsed=candidate.parse(d);
+            if(parsed){
+              FOREIGN.forEach(code=>{if(parsed[code]>0)state.live[code]=parsed[code]});
+              state.live.TRY=1;
+              source=candidate.source;
+              updated=true;
+              break;
+            }
+          }catch(error){
+            console.warn(candidate.source+' erişilemedi:',error);
+          }
+        }
+
+        clearTimeout(timeout);
+        if(!updated)throw Error('Tüm canlı kur kaynakları yanıt vermedi');
+        status('live',source);save();
       }catch(e){clearTimeout(timeout);console.warn(e);status('offline','Yerel / Yedek Veri')}
       document.getElementById('lastUpdated').textContent=new Date().toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
       state.fetching=false;state.countdown=state.interval;renderCards();calculate();updateCountdown();
